@@ -1,0 +1,136 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala DEDFAZ</title>
+<style>
+body{font:14px Arial,sans-serif;margin:0;background:#eef0f3;color:#111}
+.bar{background:#1a3a5c;color:#fff;padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bar *{padding:4px 6px;font-size:13px}.bar input[type=number]{width:70px}
+.cfg{background:#fff;padding:10px;margin:8px;display:none}.cfg label{display:block;margin:6px 0;font-weight:bold;font-size:12px}
+.cfg textarea,.cfg input[type=text]{width:100%;box-sizing:border-box;font:12px monospace}
+.sheet{background:#fff;width:21cm;min-height:29.7cm;box-sizing:border-box;margin:10px auto;padding:2cm;display:flex;flex-direction:column}
+.head{display:flex;align-items:center;gap:10px;text-align:center;font-size:11px;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:6px}
+.head>div{flex:1}.head img{height:60px}.head b{font-size:13px}
+table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #000;padding:2px 4px;font-size:12px}
+.pl td,.pl th{font-size:13px}.pl td:last-child{width:10%}
+.fim{background:#ddd;font-weight:bold}.fer{background:#ffe9a8;font-weight:bold}.rec{background:#ffd27a;font-weight:bold}
+.man{font-style:italic}td[data-k]{cursor:pointer}h4{margin:6px 0 2px;font-size:12px}
+.ass{margin-top:auto;text-align:center;padding-top:30px;font-size:12px}.ass div{border-top:1px solid #000;width:9cm;margin:0 auto 2px}
+.small{font-size:11px;white-space:pre-wrap}
+@media print{body{background:#fff}.bar,.cfg{display:none!important}.sheet{margin:0;padding:0;width:auto;min-height:25.5cm;page-break-after:always}.sheet:last-child{page-break-after:auto}@page{size:A4;margin:2cm}}
+</style></head><body>
+<div class="bar"><select id="mes"></select><input id="ano" type="number">
+<select id="modo"><option value="p">Plantão</option><option value="e">Expediente</option><option value="a">Ambas</option></select>
+<button id="bSalvar">💾 Salvar escala</button><select id="lista"></select><button id="bAbrir">Abrir</button><button id="bExcl">Excluir</button>
+<button id="bLimpa">Limpar ajustes</button><button id="bCfg">⚙️ Configurações</button><button onclick="print()">🖨️ Imprimir</button></div>
+<div class="cfg" id="cfg"></div><div id="out"></div>
+<script>
+const VERSAO=4;
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),
+MES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'],
+DIA=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const ld=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch(e){return d}},sv=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){}};
+const DEF={titular:'Dr. Carlos Eduardo Trevelin Millan',
+cabec:'Delegacia Especializada de Repressão aos Crimes de Defraudações, Falsificações, Falimentares e Fazendários - DEDFAZ\nCentro Especializado de Polícia Integrada (CEPOL)\nRua Soldado-Polícia Militar Reinaldo de Andrade, 167 - Tiradentes - Campo Grande/MS - CEP 79041-118\nSegunda a sexta, das 07:30 às 11:30 e das 13:30 às 17:30',
+delegs:'Dr. Carlos\nDr. Heleno\nDra. Ana Luiza',ancora:'30/11/2026',
+escr:'Lediane\nFernanda\nPamela\nAdriane',e0:'Lediane',
+ipj:'Neilson\nCoelho\nFernando\nAvalos\nSuzanne\nBosco\nMoraes',i0:'Coelho',
+feriados:'25/12/2026\n01/01/2027',recesso:'24/12/2026-25/12/2026\n31/12/2026-01/01/2027',
+ferias:'Dra. Ana Luiza;23/11/2026;02/12/2026\nPamela;30/11/2026;09/12/2026\nFernanda;08/12/2026;18/12/2026',lic:'',
+exp:`# DELEGADOS
+Dr. Carlos Eduardo Trevelin Millan | Delegado de Polícia Titular
+Dra. Ana Luiza Noriler da Silva Carneiro | Delegada de Polícia
+Dr. Heleno Sousa de Sant’Ana | Delegado de Polícia Adjunto
+# CARTÓRIO CENTRAL
+Luana Secco Botega Coelho | Investigadora de Polícia Judiciária
+Danielli Ducatti | Investigadora de Polícia Judiciária
+# INTIMAÇÕES
+Anderson Moraes | Investigador de Polícia Judiciária
+# EXPEDIENTES e CPJ
+João Bosco Caldas Batista | Investigador de Polícia Judiciária
+# INVESTIGAÇÕES
+Antônio Fernando de Carvalho Filho - SIG1 | Investigador de Polícia Judiciária
+Neilson Vieira de Araújo - SIG1 | Investigador de Polícia Judiciária
+Edemir Ávalos dos Santos – SIG2 | Investigador de Polícia Judiciária
+Celso Eugenio de Carvalho Coelho – SIG2 | Investigador de Polícia Judiciária
+Suzanne Catonio de Souza Almada – SIG3 | Investigadora de Polícia Judiciária
+# 1º CARTÓRIO CRIMINAL
+Dr. Carlos Eduardo Trevelin Millan | Delegado de Polícia Adjunto
+Adriane Holdina Pineiro Seibel | Escrivã de Polícia Judiciária
+# 2º CARTÓRIO CRIMINAL
+Dr. Heleno Sousa de Sant’Ana | Delegado de Polícia
+Pamela Monteserrat S.M. Laranjeira | Escrivã de Polícia Judiciária
+# 3º CARTÓRIO CRIMINAL
+Dra. Ana Luiza Noriler da Silva Carneiro | Delegada de Polícia Titular
+Fernanda Dias Freitas | Escrivã de Polícia Judiciária
+# 4º CARTÓRIO CRIMINAL a
+Dra. Ana Luiza Noriler da Silva Carneiro | Delegada de Polícia
+Lediane Braz Soares Domingos | Escrivã de Polícia Judiciária
+# 4º CARTÓRIO CRIMINAL h
+Dr. Heleno Sousa de Sant’Ana | Delegado de Polícia
+Lediane Braz Soares Domingos | Escrivã de Polícia Judiciária
+# GT-DEAM CARTÓRIO CRIMINAL`,
+vtr:`Viatura GM S10, placas RWA-2I31, CARACTERIZADA
+Viatura Fiat Siena, placas NRZ-4252 (descaracterizada)
+Viatura Chevrolet Trailblazer, placas UGW7A72 (caracterizada)
+Viatura Fiat Siena, placas HTO3248 (descaracterizada)
+Viatura Renault Sandero STEPWAY ZEN 1.6, placa RWD5D51 (descaracterizada)
+Viatura Renault Sandero STEPWAY ZEN 1.6, placa RWG1G64 (descaracterizada)`,
+obs:`► O Cartório Central ficará responsável por abrir e fechar o expediente da Delegacia no SIGO.
+► A EQUIPE DE INVESTIGAÇÃO é formada pelos IPJs ÁVALOS, FERNANDO, NEILSON, COELHO E SUZANNE.
+► O(s) investigador(es) que consta(m) no APOIO deverá(ão) desenvolver suas atividades policiais rotineiras normalmente, podendo ser acionado em situações excepcionais, para apoio no plantão, devendo permanecer com o celular informado ligado.
+► APF: A equipe de investigação deverá permanecer durante toda a lavratura de Auto de Prisão em Flagrante, sempre acompanhando o preso.
+► Nas ocasiões em que sobrevir prisões (preventiva, temporária, mandados de prisão ou flagrantes) a EQUIPE DE INVESTIGAÇÃO ficará responsável pela apresentação do(s) preso(s) no IMOL, na Audiência de Custódia e outras Unidades da PC, nos Presídios etc., salvo deliberação expressa em contrário.
+► O Cartório Central deverá no final de todos os meses apresentar ESTATÍSTICA, elencando o número de ORDENS DE SERVIÇO expedidas e cumpridas.
+► Todas as eventuais TROCAS DE PLANTÃO deverão ser previamente solicitadas por escrito ao Delegado Titular, em um prazo mínimo de 24 horas, salvo em casos excepcionais.
+► Se houver necessidade de mudança na escala de serviço, será realizada com afixação de ESCALA COMPLEMENTAR.
+► Durante o período de férias ou licença médica do IPJ MORAES, o cumprimento dos Mandados de Intimação ficará sob responsabilidade do IPJ FERNANDO; em decorrência das férias do IPJ FERNANDO, será feito pelos investigadores da EQUIPE DE INVESTIGAÇÃO, os quais deverão se organizar para o desempenho da missão.
+► O IPJ NEILSON é responsável pela recepção, registro e distribuição das ORDENS DE MISSÃO emanadas das Autoridades Policiais, recebimento dos relatórios.
+► LEIAM e deem CIÊNCIA.`,
+dataTxt:'26 de novembro de 2026'};
+const F=[['titular','Delegado(a) Titular (nome)',1],['cabec','Cabeçalho da delegacia (uma linha cada)',4],['delegs','Delegados – sequência semanal',3],['ancora','Segunda-feira em que o 1º delegado inicia (dd/mm/aaaa)',1],['escr','Escrivães – sequência',4],['e0','Primeiro escrivão do mês',1],['ipj','IPJs – sequência',7],['i0','Primeiro IPJ do mês',1],['feriados','Feriados (dd/mm/aaaa)',2],['recesso','RECESSO – períodos (dd/mm/aaaa-dd/mm/aaaa). Nesses dias a sequência não avança.',2],['ferias','Férias (Nome;início;fim)',3],['lic','Licenças (Nome;início;fim)',2],['exp','Expediente – blocos (# TÍTULO, depois linhas Nome | Cargo)',12],['vtr','Viaturas',6],['obs','Observações',10],['dataTxt','Local/data: Campo Grande - MS, …',1]];
+const hoje=new Date();
+const S={ano:hoje.getFullYear(),mes:hoje.getMonth()+1,cfg:{...DEF,...ld('d4cfg',{})},man:ld('d4man',{})};
+const lines=s=>(s||'').split('\n').map(x=>x.trim()).filter(Boolean),pd=s=>{const[a,b,c]=s.trim().split('/');return new Date(+c,b-1,+a)},
+norm=s=>(s||'').toLowerCase().replace(/^dra?\.\s*/,'').trim(),
+same=(a,b)=>{a=norm(a);b=norm(b);return !!a&&!!b&&(a==b||a.startsWith(b)||b.startsWith(a))},
+esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function away(n,dt){const c=S.cfg;return[...lines(c.ferias),...lines(c.lic)].some(l=>{const[x,a,b]=l.split(';').map(y=>y.trim());return same(x,n)&&dt>=pd(a)&&dt<=pd(b)})}
+const inRec=dt=>lines(S.cfg.recesso).some(l=>{const[a,b]=l.split('-');return dt>=pd(a)&&dt<=pd(b)}),
+hol=dt=>lines(S.cfg.feriados).some(l=>+pd(l)==+dt);
+function calc(){const{ano:y,mes:m,cfg:c}=S,E=lines(c.escr),I=lines(c.ipj),Dl=lines(c.delegs),an=pd(c.ancora),rows=[];
+let pe=Math.max(0,E.findIndex(x=>same(x,c.e0))),pi=Math.max(0,I.findIndex(x=>same(x,c.i0)));
+const pick=(L,p,dt)=>{for(let k=0;k<L.length;k++){const j=(p+k)%L.length;if(!away(L[j],dt))return[L[j],j+1]}return['',p]};
+for(let d=1;d<=new Date(y,m,0).getDate();d++){const dt=new Date(y,m-1,d),w=dt.getDay(),r={d,w};
+if(w==0||w==6)r.t='fim';else if(inRec(dt))r.t='rec';else if(hol(dt))r.t='fer';
+else{const wk=Math.round((new Date(y,m-1,d-(w-1))-an)/6048e5),n=Dl.length;
+for(let k=0;k<n&&!r.d1;k++){const x=Dl[(((wk+k)%n)+n)%n];if(!away(x,dt))r.d1=x}
+[r.e,pe]=pick(E,pe,dt);[r.i,pi]=pick(I,pi,dt)}
+rows.push(r)}return rows}
+const feriasTab=()=>{const t=(tt,l)=>lines(l).length?`<h4>► ${tt}</h4><table><tr><th>NOME<th>DATA INICIAL<th>DATA FINAL</tr>${lines(l).map(x=>'<tr>'+x.split(';').map(y=>'<td>'+esc(y.trim())).join('')+'</tr>').join('')}</table>`:'';return t('Servidores de férias',S.cfg.ferias)+t('Servidores de licença médica / curso de promoção',S.cfg.lic)};
+const seqs=()=>{const f=L=>lines(L).map((x,i)=>(i+1)+' '+x).join(', ');return `<h4>Sequência dos IPJ: ${esc(f(S.cfg.ipj))}</h4><h4>Sequência dos EPJ: ${esc(f(S.cfg.escr))}</h4>`};
+function head(){const L=lines(S.cfg.cabec),b=ld('d4brasao','');return `<div class="head">${b?`<img src="${b}">`:''}<div><b>${esc(L[0])}</b><br>${L.slice(1).map(esc).join('<br>')}</div></div>`}
+const ass=()=>`<div class="ass"><div></div>${esc(S.cfg.titular)}<br><b>Delegado de Polícia Titular</b><br>DEDFAZ/MS</div>`;
+const cell=(f,r,v)=>{const k=`${S.ano}${S.mes}${f}${r.d}`,m=S.man[k];return `<td data-k="${k}" class="${m!=null?'man':''}">${esc(m??v??'')}</td>`};
+function plantao(){let h=`${head()}<b>${MES[S.mes-1]}/${S.ano}</b><table class="pl"><tr><th>DIA<th><th>DELEGADO<th>ESCRIVÃO<th>INVESTIGADORES (APOIO)<th>CEPOL</tr>`;
+calc().forEach(r=>{const a=`<td>${pad(r.d)}<td>${r.t=='fim'?DIA[r.w].toUpperCase():DIA[r.w]}`;
+h+=r.t?`<tr class="${r.t}">${a}<td colspan="4">${{fim:'',rec:'RECESSO',fer:'FERIADO'}[r.t]}</tr>`:`<tr>${a}${cell('d',r,r.d1)}${cell('e',r,r.e)}${cell('i',r,r.i)}${cell('c',r,'')}</tr>`});
+return `<div class="sheet">${h}</table>${seqs()}${feriasTab()}${ass()}</div>`}
+function expediente(){let h=`${head()}<b>ESCALA DE EXPEDIENTE REFERENTE AO MÊS DE ${MES[S.mes-1]}/${S.ano}</b>`,open=0;
+lines(S.cfg.exp).forEach(l=>{if(l[0]=='#'){if(open)h+='</table>';h+=`<table><tr><th colspan="2">${esc(l.slice(1).trim())}</tr>`;open=1}else h+='<tr>'+l.split('|').map(x=>'<td>'+esc(x.trim())).join('')+'</tr>'});
+if(open)h+='</table>';
+return `<div class="sheet">${h}<div class="small">${esc(lines(S.cfg.vtr).map(v=>'► '+v+', ficará à disposição dos policiais desta Especializada para utilização em serviço;').join('\n'))}</div>${feriasTab()}<div class="small">${esc(S.cfg.obs)}\n\nCampo Grande - MS, ${esc(S.cfg.dataTxt)}.</div>${ass()}</div>`}
+function render(){const m=$('#modo').value;$('#out').innerHTML=(m!='e'?plantao():'')+(m!='p'?expediente():'')}
+function save(){sv('d4cfg',S.cfg);sv('d4man',S.man);render()}
+$('#mes').innerHTML=MES.map((x,i)=>`<option value="${i+1}">${x}</option>`).join('');$('#mes').value=S.mes;$('#ano').value=S.ano;
+$('#mes').onchange=()=>{S.mes=+$('#mes').value;render()};$('#ano').onchange=()=>{S.ano=+$('#ano').value;render()};$('#modo').onchange=render;
+$('#cfg').innerHTML=F.map(([k,t,n])=>`<label>${t}${n>1?`<textarea data-f="${k}" rows="${n}"></textarea>`:`<input type="text" data-f="${k}">`}</label>`).join('')+`<label>Brasão da DEDFAZ (PNG/JPG) <input type="file" id="br" accept="image/*"> <button id="brX">Remover brasão</button></label><p>Versão da página: ${VERSAO}</p>`;
+document.querySelectorAll('[data-f]').forEach(e=>{e.value=S.cfg[e.dataset.f]??'';e.oninput=()=>{S.cfg[e.dataset.f]=e.value;save()}});
+$('#br').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{sv('d4brasao',r.result);render()};r.readAsDataURL(f)};
+$('#brX').onclick=()=>{sv('d4brasao','');render()};
+$('#bCfg').onclick=()=>{const c=$('#cfg');c.style.display=c.style.display=='block'?'none':'block'};
+$('#bLimpa').onclick=()=>{if(confirm('Limpar todos os ajustes manuais?')){S.man={};save()}};
+const lista=()=>{const s=ld('d4saves',{});$('#lista').innerHTML='<option value="">Escalas salvas…</option>'+Object.keys(s).map(k=>`<option>${k}</option>`).join('')};
+$('#bSalvar').onclick=()=>{const s=ld('d4saves',{}),n=`${MES[S.mes-1]}/${S.ano}`;s[n]={ano:S.ano,mes:S.mes,cfg:S.cfg,man:S.man};sv('d4saves',s);lista();$('#lista').value=n;alert('Escala salva: '+n)};
+$('#bAbrir').onclick=()=>{const n=$('#lista').value,x=ld('d4saves',{})[n];if(!x||!confirm('Abrir '+n+'? A tela atual será substituída.'))return;Object.assign(S,{ano:x.ano,mes:x.mes,cfg:{...DEF,...x.cfg},man:x.man});$('#mes').value=S.mes;$('#ano').value=S.ano;document.querySelectorAll('[data-f]').forEach(e=>e.value=S.cfg[e.dataset.f]??'');save()};
+$('#bExcl').onclick=()=>{const n=$('#lista').value,s=ld('d4saves',{});if(n&&confirm('Excluir '+n+'?')){delete s[n];sv('d4saves',s);lista()}};
+document.addEventListener('click',e=>{const t=e.target.closest('td[data-k]');if(!t)return;const k=t.dataset.k,v=prompt('Nome (vazio = voltar ao automático):',S.man[k]??t.textContent);if(v===null)return;v.trim()?S.man[k]=v.trim():delete S.man[k];save()});
+lista();render();
+</script></body></html>
